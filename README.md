@@ -2,7 +2,7 @@
 
 Organize tarefas e acompanhe seus chats do Codex em um painel local no navegador.
 
-**Windows · Node.js 24+ · MIT · versão 0.1.6**
+**Windows · Node.js 24+ · MIT · versão 0.1.7**
 
 O aplicativo reúne **Tarefas → Monitor Codex → Uso do Codex**. Tem interface e banco próprios, sem NocoBase, Docker ou extensão de navegador. É um projeto independente, sem vínculo oficial com OpenAI ou NocoBase.
 
@@ -107,6 +107,16 @@ Mantenha a pasta completa do aplicativo. Se movê-la, recrie o atalho e reconfig
 **Fechar somente a aba não encerra o Node.** Ao encerrar pelo botão ou arquivo, o processo desta cópia termina e os dados permanecem salvos. O aplicativo não instala serviço nem inicia com o Windows. Abrir duas vezes reutiliza o próprio processo.
 
 No Windows, a consulta de tokens da conta usa um processo temporário com proteção de encerramento da árvore inteira. Ao concluir a consulta ou encerrar o monitor, seus processos auxiliares também terminam. Essa proteção usa Windows PowerShell/.NET já presentes no Windows, sem mudar políticas de execução, instalar serviço ou fechar o aplicativo ChatGPT/Codex. Se a proteção não puder iniciar, o consumo fica indisponível e o acompanhamento de estados continua independente.
+
+## Atualizar sem perder as tarefas
+
+Você pode escolher entre [atualização com ajuda do Codex](docs/ATUALIZAR-COM-CODEX.md) e [atualização manual](docs/ATUALIZACAO-E-BACKUP.md).
+
+Para atualizar com o Codex, abra a pasta da instalação atual como projeto e envie:
+
+> Leia docs/ATUALIZAR-COM-CODEX.md e atualize esta instalação para a última versão estável oficial. Faça e confira o backup antes de substituir arquivos, preserve minhas tarefas, histórico e configurações, mantenha a mesma pasta e valide o resultado.
+
+Se sua versão ainda não tem esse arquivo, use o pedido com o link do roteiro disponível no [guia de atualização assistida](docs/ATUALIZAR-COM-CODEX.md#como-pedir). O Codex executa as etapas; o Markdown sozinho não é um instalador. A revisão de novos hooks, quando necessária, continua sendo humana.
 
 ## Dados e limites
 

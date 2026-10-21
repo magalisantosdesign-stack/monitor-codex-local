@@ -1,6 +1,6 @@
 {
   "name": "monitor-codex-local",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -95,6 +95,7 @@
     "CHANGELOG.md",
     "docs/INSTALACAO-MANUAL.md",
     "docs/ATUALIZACAO-E-BACKUP.md",
+    "docs/ATUALIZAR-COM-CODEX.md",
     "docs/images/tarefas-demo.png",
     "docs/images/monitor-demo.png",
     "docs/images/uso-demo.png",

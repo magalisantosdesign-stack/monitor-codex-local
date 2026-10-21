@@ -1,5 +1,11 @@
 # Atualização e backup
 
+## Escolha como atualizar
+
+Para o Codex fazer o backup, atualizar os arquivos e validar o resultado, siga [ATUALIZAR-COM-CODEX.md](ATUALIZAR-COM-CODEX.md). O roteiro também explica o pedido para quem instalou uma versão que ainda não inclui esse arquivo.
+
+As instruções abaixo são para a atualização manual. Os dois caminhos preservam a mesma pasta permanente e os dados privados.
+
 ## Fazer backup
 
 1. Encerre o aplicativo pelo botão ou Encerrar-Monitor.cmd.

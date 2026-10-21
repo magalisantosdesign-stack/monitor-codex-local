@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.1.7 — 21/10/2026
+
+- Roteiro ATUALIZAR-COM-CODEX.md para atualização assistida com backup conferido, preservação de dados, validação e restauração em caso de falha.
+- README e guia de backup com caminhos separados para atualização assistida ou manual, incluindo instruções para versões antigas sem o roteiro.
+- Documento incluído no manifesto público e no ZIP Windows; nenhuma atualização é executada apenas ao abrir o Markdown.
+
 ## 0.1.6 — 21/10/2026
 
 - Consultas de consumo no Windows com árvore de processos protegida por Job Object privado; processos derivados terminam com a consulta ou o monitor.
