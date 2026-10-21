@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.6 — 21/10/2026
+
+- Consultas de consumo no Windows com árvore de processos protegida por Job Object privado; processos derivados terminam com a consulta ou o monitor.
+- Encerramento com prazo instalado antes das consultas pendentes, cancelamento e espera da limpeza.
+- Interface deixa de tratar HTTP 503 ou timeout como confirmação de processo encerrado.
+- Testes com executáveis fictícios verificam sucesso, timeout, cancelamento, queda do supervisor/proprietário e preservação de processos alheios.
+
 ## 0.1.5 — 16/10/2026
 
 - Ícone personalizado para a aba do navegador e o atalho do Windows, em sete tamanhos.

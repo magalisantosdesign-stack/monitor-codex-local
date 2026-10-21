@@ -216,10 +216,12 @@ server.on('error',error=>{process.exitCode=1;process.stderr.write('Não foi poss
 server.listen(port,'127.0.0.1',()=>process.stdout.write(`Codex monitor: http://127.0.0.1:${port}\n`));
 async function stop(){
  if(stopping)return;stopping=true;clearInterval(timer);clearInterval(runtimeTimer);clearInterval(tokenTimer);
- await readTokens.stop();
+ // Install the bound before awaiting token reads: an unresponsive worker must
+ // not keep the application alive indefinitely. Its private Job dies with us.
+ const deadline=setTimeout(()=>{server.closeAllConnections();process.exit(1);},7000);
+ try{await readTokens.stop();}catch{process.exitCode=1;}
  try{await tokenHistory?.sync([]);}catch{process.exitCode=1;}
  try{await serial(consume);}catch{process.exitCode=1;}
- const deadline=setTimeout(()=>{server.closeAllConnections();process.exit(process.exitCode||0);},5000);deadline.unref();
  server.close(async()=>{
   try{const pid=await readFile(join(base,'service.pid'),'utf8');if(Number(pid.trim())===process.pid)await unlink(join(base,'service.pid'));}catch{}
   taskStore.close();clearTimeout(deadline);process.exit(process.exitCode||0);

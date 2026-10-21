@@ -6,7 +6,7 @@ import './style.css';
 import Tasks from './Tasks.jsx';
 import Monitor from './Monitor.jsx';
 import Usage from './Usage.jsx';
-import {demo,request,setSession} from './api.js';
+import {appFetch,demo,request,setSession} from './api.js';
 const entries=[{key:'tarefas',label:'Tarefas'},{key:'monitor',label:'Monitor Codex'},{key:'uso',label:'Uso do Codex'}];
 function currentPage(){const value=location.hash.slice(1);return entries.some(row=>row.key===value)?value:'tarefas';}
 function Shell(){
@@ -21,7 +21,7 @@ function Shell(){
  async function shutdown(){
   if(closing||demo||!info)return;setClosing(true);setError('');
   try{await request('/shutdown',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instanceId:info.instanceId})});
-   let ended=false;for(let i=0;i<24;i++){await new Promise(resolve=>setTimeout(resolve,250));try{await request('/app-info',{signal:AbortSignal.timeout(800)});}catch{ended=true;break;}}
+   let ended=false;for(let i=0;i<40;i++){await new Promise(resolve=>setTimeout(resolve,250));try{await appFetch('/app-info',{signal:AbortSignal.timeout(800)});}catch(failure){if(failure.name==='TimeoutError'||failure.name==='AbortError')continue;ended=true;break;}}
    if(!ended)throw Error('O processo ainda responde. Tente encerrar novamente.');setClosed(true);setConfirm(false);setSession('');
   }catch(failure){setError(failure.message);}finally{setClosing(false);}
  }

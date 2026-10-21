@@ -2,7 +2,7 @@
 
 Organize tarefas e acompanhe seus chats do Codex em um painel local no navegador.
 
-**Windows · Node.js 24+ · MIT · versão 0.1.5**
+**Windows · Node.js 24+ · MIT · versão 0.1.6**
 
 O aplicativo reúne **Tarefas → Monitor Codex → Uso do Codex**. Tem interface e banco próprios, sem NocoBase, Docker ou extensão de navegador. É um projeto independente, sem vínculo oficial com OpenAI ou NocoBase.
 
@@ -105,6 +105,8 @@ Mantenha a pasta completa do aplicativo. Se movê-la, recrie o atalho e reconfig
 | Preparar/reconfigurar eventos | **Configurar-Codex.cmd** |
 
 **Fechar somente a aba não encerra o Node.** Ao encerrar pelo botão ou arquivo, o processo desta cópia termina e os dados permanecem salvos. O aplicativo não instala serviço nem inicia com o Windows. Abrir duas vezes reutiliza o próprio processo.
+
+No Windows, a consulta de tokens da conta usa um processo temporário com proteção de encerramento da árvore inteira. Ao concluir a consulta ou encerrar o monitor, seus processos auxiliares também terminam. Essa proteção usa Windows PowerShell/.NET já presentes no Windows, sem mudar políticas de execução, instalar serviço ou fechar o aplicativo ChatGPT/Codex. Se a proteção não puder iniciar, o consumo fica indisponível e o acompanhamento de estados continua independente.
 
 ## Dados e limites
 

@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process';
+import {spawnOwnedProcess} from './owned-process.mjs';
 import {access,readdir,stat} from 'node:fs/promises';
 import {join,isAbsolute,delimiter} from 'node:path';
 import {UUID} from './state.mjs';
@@ -30,7 +30,7 @@ export async function resolveCodexExecutable(explicit){
 }
 
 // Only initialize and account/usage/read are sent. This process never loads a chat.
-export async function queryAccountTokens({executable,codexHome,signal,timeoutMs=15000,spawnProcess=spawn}){
+export async function queryAccountTokens({executable,codexHome,signal,timeoutMs=15000,spawnProcess=spawnOwnedProcess}){
  const binary=await resolveCodexExecutable(executable);
  if(signal?.aborted)throw new Error('stopped');
  const child=spawnProcess(binary,['app-server','--listen','stdio://','-c','mcp_servers={}','-c','analytics.enabled=false'],{env:{...process.env,CODEX_HOME:codexHome},windowsHide:true,stdio:['pipe','pipe','pipe']});
@@ -49,6 +49,7 @@ export async function queryAccountTokens({executable,codexHome,signal,timeoutMs=
  child.stdin.on('error',fail);
  const timer=setTimeout(fail,timeoutMs);
  signal?.addEventListener('abort',fail,{once:true});
+ if(signal?.aborted)fail();
  function call(method,params){if(failed) return Promise.reject(new Error('token source exited'));const id=++sequence;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});try{child.stdin.write(JSON.stringify({id,method,params})+'\n');}catch{fail();}});}
  try{
   await call('initialize',{clientInfo:{name:'monitor_codex_tokens',version:'0.8.0'},capabilities:{experimentalApi:true}});

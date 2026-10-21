@@ -50,6 +50,8 @@ Não mova apenas o CMD para a Área de Trabalho: ele depende dos outros arquivos
 
 Use **Encerrar aplicativo** no topo e confirme. Aguarde a tela de encerramento e depois feche a aba. Se já fechou a aba, execute **Encerrar-Monitor.cmd**. Fechar a aba sozinho não encerra o Node.
 
+O encerramento cancela as consultas pendentes e fecha os processos temporários criados pelo monitor. No Windows, cada consulta de consumo fica num grupo privado com encerramento automático dos descendentes, inclusive se o monitor cair. O ChatGPT/Codex que você abriu para trabalhar não faz parte desse grupo. O pacote usa Windows PowerShell e .NET locais; não é preciso mudar a política de execução para usar essa proteção.
+
 ## Resolver problemas
 
 | Situação | O que conferir |
