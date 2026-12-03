@@ -850,8 +850,8 @@ function TokenAnalytics({ demo, refreshKey, bindingNames, loadNames }) {
         <Alert
           showIcon
           type="warning"
-          message="Leitura de tokens não confirmada"
-          description="As fontes são independentes. Valores anteriores são preservados e não representam uma nova leitura. A consulta é repetida automaticamente; dados ausentes não significam zero."
+          message={data?.account?.reason === 'desktop_not_ready' ? 'Consulta da conta pausada durante o fechamento ou reinício do Codex' : 'Leitura de tokens não confirmada'}
+          description={data?.account?.reason === 'desktop_not_ready' ? 'Os valores anteriores e o histórico foram preservados. Abra o aplicativo Codex e aguarde sua inicialização; a consulta da conta será tentada novamente automaticamente, sem precisar fechar este painel.' : 'As fontes são independentes. Valores anteriores são preservados e não representam uma nova leitura. A consulta é repetida automaticamente; dados ausentes não significam zero.'}
         />
       )}
       <Row gutter={[14, 14]}>

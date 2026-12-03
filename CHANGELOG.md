@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## 0.1.8 — 03/12/2026
+
+### Kanban diário
+
+- Respondido fica reservado a sinais de hoje; último sinal de dias anteriores vai para Sem sinal pela data local, preservando estado real, pendências e Stand-by.
+- Kanban com altura limitada, rolagem vertical por coluna e setas para navegar entre colunas sem descer até o último cartão.
+- Sem sinal reúne os chats sem estado conhecido, sem coluna separada Estado não confirmado; detalhes de confirmação continuam no cartão.
+- Dentro do dia atual, chats com leitura pendente permanecem na coluna do último estado observado, com aviso explícito, em vez de serem deslocados ao extremo direito.
+- Contagens de acompanhamento e Stand-by mostram o total dos vínculos únicos; a API preserva a informação de leitura não confirmada.
+- Chats encerrados elegíveis podem entrar em Stand-by mesmo sem confirmação recente; pendências humanas continuam protegidas.
+
+### Abertura do monitor
+
+- O iniciador reconhece a instância em execução pela identificação leve, sem esperar leitura de status e eventos.
+- Uma conexão lenta ou não confirmada impede iniciar outra cópia; o diagnóstico distingue essa condição de porta ocupada e servidor encerrado.
+- Regressão isolada cobre status indisponível, porta silenciosa e identificação de outra instalação.
+
+### Consultas durante o fechamento do Codex
+
+- Consultas de tokens da conta no Windows só iniciam com o aplicativo Codex disponível e após 20 segundos de inicialização.
+- O fechamento/reinício do Codex cancela a árvore da consulta, mesmo com o painel ainda aberto; valores anteriores e histórico são preservados.
+- O painel informa quando a leitura da conta está pausada e volta a tentar automaticamente.
+- Contextos de sessões encerradas deixam de ser reutilizados em consultas de status/cota.
+- Testes de fechamento e reabertura de aplicativo fictício sem reiniciar o leitor do monitor.
+
 ## 0.1.7 — 21/10/2026
 
 - Roteiro ATUALIZAR-COM-CODEX.md para atualização assistida com backup conferido, preservação de dados, validação e restauração em caso de falha.

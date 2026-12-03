@@ -2,14 +2,16 @@
 
 Organize tarefas e acompanhe seus chats do Codex em um painel local no navegador.
 
-**Windows · Node.js 24+ · MIT · versão 0.1.7**
+**Windows · Node.js 24+ · MIT · versão 0.1.8**
 
 O aplicativo reúne **Tarefas → Monitor Codex → Uso do Codex**. Tem interface e banco próprios, sem NocoBase, Docker ou extensão de navegador. É um projeto independente, sem vínculo oficial com OpenAI ou NocoBase.
 
 ## O que você pode fazer
 
 - **Organizar tarefas:** cadastrar e editar num painel lateral, buscar, filtrar por projeto e mudar a situação no Kanban.
-- **Acompanhar chats:** Processando, Aguardando aprovação, Aguardando resposta, Respondido, Interrompido, Sem sinal e Estado não confirmado. Usar Stand-by e trocar/remover o link.
+- **Acompanhar chats:** Processando, Aguardando aprovação, Aguardando resposta, Respondido, Interrompido e Sem sinal. Usar Stand-by e trocar/remover o link. Cada coluna tem rolagem própria; as setas acima do quadro permitem navegar entre colunas.
+- **Organização diária:** Respondido mostra chats com último sinal de hoje. Sinais de dias anteriores ficam em Sem sinal, pela data local do computador; o estado anterior continua no cartão e Stand-by é preservado.
+- **Leitura pendente:** um aviso identifica leituras ainda não confirmadas. Chats encerrados podem ser colocados em Stand-by sem abrir uma nova conversa.
 - **Consultar uso:** cota da conta, próxima renovação, validade das redefinições e tokens da conta e dos chats vinculados, quando disponíveis nas fontes locais do Codex.
 - **Separar a análise:** Acumulado, Hoje, 07 dias, 30 dias e Personalizado; tipos Pessoal/Profissional, arquivamento da análise e exportação CSV.
 - **Preservar o histórico:** remover o vínculo para de acompanhar o chat quando nenhum outro cadastro o usa, mantendo o consumo já registrado.
@@ -107,6 +109,8 @@ Mantenha a pasta completa do aplicativo. Se movê-la, recrie o atalho e reconfig
 **Fechar somente a aba não encerra o Node.** Ao encerrar pelo botão ou arquivo, o processo desta cópia termina e os dados permanecem salvos. O aplicativo não instala serviço nem inicia com o Windows. Abrir duas vezes reutiliza o próprio processo.
 
 No Windows, a consulta de tokens da conta usa um processo temporário com proteção de encerramento da árvore inteira. Ao concluir a consulta ou encerrar o monitor, seus processos auxiliares também terminam. Essa proteção usa Windows PowerShell/.NET já presentes no Windows, sem mudar políticas de execução, instalar serviço ou fechar o aplicativo ChatGPT/Codex. Se a proteção não puder iniciar, o consumo fica indisponível e o acompanhamento de estados continua independente.
+
+Você pode manter o painel aberto ao fechar ou reiniciar o Codex: a consulta de tokens da conta pausa e cancela seus processos auxiliares quando o aplicativo fecha, sem tentar abri-lo. Ela requer o aplicativo Codex com uma janela disponível e ao menos 20 segundos após a inicialização; depois, volta a tentar nas consultas automáticas. No Windows, Codex fechado, oculto na bandeja ou suspenso deixa essa leitura pausada. Os valores anteriores, tarefas e histórico permanecem salvos.
 
 ## Atualizar sem perder as tarefas
 

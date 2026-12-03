@@ -52,6 +52,8 @@ Use **Encerrar aplicativo** no topo e confirme. Aguarde a tela de encerramento e
 
 O encerramento cancela as consultas pendentes e fecha os processos temporários criados pelo monitor. No Windows, cada consulta de consumo fica num grupo privado com encerramento automático dos descendentes, inclusive se o monitor cair. O ChatGPT/Codex que você abriu para trabalhar não faz parte desse grupo. O pacote usa Windows PowerShell e .NET locais; não é preciso mudar a política de execução para usar essa proteção.
 
+Se precisar reiniciar ou atualizar o Codex, o painel pode continuar aberto. A consulta de tokens da conta requer o aplicativo Codex com janela disponível e já inicializado por pelo menos 20 segundos. Ao fechar, suspender ou reiniciar o aplicativo, a consulta pausa e encerra seus próprios auxiliares; ela não abre o Codex por conta própria. O painel mantém a última leitura e tenta novamente automaticamente. Quando um chat voltar a ter atividade, seus hooks renovam o contexto de acompanhamento.
+
 ## Resolver problemas
 
 | Situação | O que conferir |

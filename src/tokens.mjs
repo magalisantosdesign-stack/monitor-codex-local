@@ -33,13 +33,13 @@ export async function resolveCodexExecutable(explicit){
 export async function queryAccountTokens({executable,codexHome,signal,timeoutMs=15000,spawnProcess=spawnOwnedProcess}){
  const binary=await resolveCodexExecutable(executable);
  if(signal?.aborted)throw new Error('stopped');
- const child=spawnProcess(binary,['app-server','--listen','stdio://','-c','mcp_servers={}','-c','analytics.enabled=false'],{env:{...process.env,CODEX_HOME:codexHome},windowsHide:true,stdio:['pipe','pipe','pipe']});
+ const child=spawnProcess(binary,['app-server','--listen','stdio://','-c','mcp_servers={}','-c','analytics.enabled=false'],{env:{...process.env,CODEX_HOME:codexHome},windowsHide:true,requireDesktop:true,stdio:['pipe','pipe','pipe']});
  let buffer='',bytes=0,sequence=0,failed=false;
  const pending=new Map();
  let closed=false;
  const exited=new Promise(resolve=>child.once('close',()=>{closed=true;resolve();}));
  const fail=()=>{failed=true;for(const task of pending.values())task.reject(new Error('token read unavailable'));pending.clear();child.kill();};
- child.on('error',fail);child.on('exit',()=>{failed=true;for(const task of pending.values())task.reject(new Error('token source exited'));pending.clear();});
+ child.on('error',fail);child.on('exit',code=>{failed=true;for(const task of pending.values())task.reject(Object.assign(new Error('token source exited'),{code:code===73?'DESKTOP_NOT_READY':'TOKEN_SOURCE_EXITED'}));pending.clear();});
  child.stdout.setEncoding('utf8');
  child.stderr.on('data',()=>{});
  child.stdout.on('data',chunk=>{
@@ -98,7 +98,7 @@ export function createTokenReader({codexHome,executable,ids,history,accountRead=
   const [account,threads]=await Promise.allSettled([accountRead({codexHome,executable,signal:controller.signal}),sample()]);
   const at=now();lastAttempt=at;
   cached={service:'codex-monitor',scope:'tokens',at,
-   account:account.status==='fulfilled'&&account.value?{...account.value,confirmed:true,at}:{...(cached?.account||{lifetimeTokens:null,daily:[]}),confirmed:false},
+   account:account.status==='fulfilled'&&account.value?{...account.value,confirmed:true,at}:{...(cached?.account||{lifetimeTokens:null,daily:[]}),confirmed:false,reason:account.status==='rejected'&&account.reason?.code==='DESKTOP_NOT_READY'?'desktop_not_ready':'unavailable'},
    threads:threads.status==='fulfilled'?threads.value:{...(cached?.threads||{source:'codex-local-metadata',rows:[]}),confirmed:false}};
  }
  const read=async()=>{

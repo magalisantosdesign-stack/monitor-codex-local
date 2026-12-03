@@ -25,7 +25,8 @@ export function runtimePlans(ids,bridges,states={}){
  return [...groups.values()].flatMap(group=>group.ids.map(id=>({bridge:group.bridge,ids:[id]})));
 }
 export function runtimeCandidates(id,bridges,states={}){
- return bridges.filter(value=>validBridge(value)).sort((a,b)=>
+ if(states[id]?.sessionEnded)return [];
+ return bridges.filter(value=>validBridge(value)&&!states[value.threadId]?.sessionEnded).sort((a,b)=>
   Number(b.turnId===states[b.threadId]?.turnId)-Number(a.turnId===states[a.threadId]?.turnId)||Number(b.threadId===id)-Number(a.threadId===id)
  ).slice(0,3);
 }

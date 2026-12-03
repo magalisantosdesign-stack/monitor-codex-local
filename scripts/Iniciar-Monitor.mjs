@@ -7,11 +7,12 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let config;
 async function probe(){
  try{
-  const response=await fetch(`http://127.0.0.1:${config.port}/states`,{headers:{Origin:config.origins[0]},signal:AbortSignal.timeout(1500)});
+  // Identification must not wait for hooks, state persistence or Codex queries.
+  const response=await fetch(`http://127.0.0.1:${config.port}/app-info`,{headers:{Origin:config.origins[0]},signal:AbortSignal.timeout(1500)});
   if(!response.ok)return 'occupied';
   let result;
   try{result=await response.json();}catch{return 'occupied';}
-  return result.service==='codex-monitor'&&result.instanceId===config.instanceId?'connected':'occupied';
+  return result.service==='codex-monitor-local'&&result.instanceId===config.instanceId?'connected':'occupied';
  }catch(error){return error.cause?.code==='ECONNREFUSED'?'stopped':'unknown';}
 }
 function failure(code){return Object.assign(new Error(code),{code});}
@@ -21,6 +22,7 @@ async function start(){
  const initial=await probe();
  if(initial==='connected')return 'already_running';
  if(initial==='occupied')throw failure('PORT_OCCUPIED');
+ if(initial!=='stopped')throw failure('SERVER_UNRESPONSIVE');
  const deadline=Date.now()+15000;
  while(true){
   try{await mkdir(lock);break;}
@@ -38,6 +40,7 @@ async function start(){
   const before=await probe();
   if(before==='connected')return 'already_running';
   if(before==='occupied')throw failure('PORT_OCCUPIED');
+  if(before!=='stopped')throw failure('SERVER_UNRESPONSIVE');
   output=await open(path.join(data,'service.log'),'a');errors=await open(path.join(data,'service-error.log'),'a');
   const child=spawn(process.execPath,[path.join(root,'src/server.mjs')],{cwd:root,detached:true,windowsHide:true,stdio:['ignore',output.fd,errors.fd]});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',()=>reject(failure('SPAWN_FAILED')));});
@@ -64,8 +67,9 @@ try{
  const result=await start();await report('ok',result);
  console.log(result==='started'?'Monitor Codex iniciado em segundo plano.':'Monitor Codex já está em execução.');
 }catch(error){
- const known=new Set(['CONFIG_INVALID','PORT_OCCUPIED','LOCK_UNAVAILABLE','START_IN_PROGRESS','SPAWN_FAILED','SERVER_EXITED','START_TIMEOUT']);
+ const known=new Set(['CONFIG_INVALID','PORT_OCCUPIED','SERVER_UNRESPONSIVE','LOCK_UNAVAILABLE','START_IN_PROGRESS','SPAWN_FAILED','SERVER_EXITED','START_TIMEOUT']);
  const code=known.has(error.code)?error.code:'START_FAILED';
  try{await report('error',code);}catch{}
  console.error('Falha ao iniciar o monitor: '+code+'. Execute Diagnosticar-Monitor.cmd.');process.exitCode=1;
+ if(code==='SERVER_UNRESPONSIVE')console.error('A conexão local não pôde ser confirmada. Nenhuma nova cópia foi iniciada. Aguarde e tente novamente; se persistir, execute Diagnosticar-Monitor.cmd.');
 }

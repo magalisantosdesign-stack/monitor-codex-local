@@ -28,7 +28,7 @@ try{
 
 let killed=0,methods=[];
 function fakeSpawn(mode){return (_binary,args,options)=>{
- assert.ok(args.includes('app-server'));assert.equal(options.windowsHide,true);
+ assert.ok(args.includes('app-server'));assert.equal(options.windowsHide,true);assert.equal(options.requireDesktop,true);
  const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();child.kill=()=>{killed++;queueMicrotask(()=>{child.emit('exit',0);child.emit('close',0);});return true;};
  let input='';child.stdin.on('data',part=>{input+=part;let n;while((n=input.indexOf('\n'))>=0){const message=JSON.parse(input.slice(0,n));input=input.slice(n+1);methods.push(message.method);if(mode==='hang')continue;if(message.id){const result=message.method==='initialize'?{}:{summary:{lifetimeTokens:42},dailyUsageBuckets:[],secret:'SECRET'};queueMicrotask(()=>child.stdout.write(JSON.stringify({id:message.id,result})+'\n'));}}});return child;
 };}

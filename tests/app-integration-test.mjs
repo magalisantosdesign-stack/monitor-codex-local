@@ -1,15 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,copyFile,rm,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import net from 'node:net';
+import http from 'node:http';
+import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 const root=dirname(dirname(fileURLToPath(import.meta.url))),id='00000000-0000-4000-8000-000000000001',turn='00000000-0000-4000-8000-000000000002';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function freePort(){const server=net.createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const port=server.address().port;await new Promise(resolve=>server.close(resolve));return port;}
+
+test('Launcher identifies a busy instance without states and never spawns on an uncertain connection',async()=>{
+ const fixture=await mkdtemp(join(tmpdir(),'monitor-startup-probe-'));
+ await mkdir(join(fixture,'scripts'));await mkdir(join(fixture,'src'));
+ await copyFile(join(root,'scripts/Iniciar-Monitor.mjs'),join(fixture,'scripts/Iniciar-Monitor.mjs'));
+ await copyFile(join(root,'src/config.mjs'),join(fixture,'src/config.mjs'));
+ const instanceId=createHash('sha256').update(fixture).digest('hex').slice(0,24);
+ let mode='own';const requests=[];
+ const server=http.createServer((req,res)=>{
+  requests.push(req.url);
+  if(mode==='silent'||req.url==='/states')return;
+  res.setHeader('Content-Type','application/json');
+  res.end(JSON.stringify({service:'codex-monitor-local',instanceId:mode==='foreign'?'another-installation':instanceId}));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const port=server.address().port;
+ const run=()=>new Promise((resolve,reject)=>{
+  let output='';const child=spawn(process.execPath,[join(fixture,'scripts/Iniciar-Monitor.mjs')],{
+   cwd:fixture,windowsHide:true,signal:AbortSignal.timeout(10000),stdio:['ignore','pipe','pipe'],
+   env:{...process.env,CODEX_MONITOR_PORT:String(port),CODEX_MONITOR_DATA:join(fixture,'data'),CODEX_HOME:join(fixture,'codex'),CODEX_MONITOR_CONFIG:join(fixture,'missing-config.json')}
+  });
+  child.stdout.on('data',part=>output+=part);child.stderr.on('data',part=>output+=part);
+  child.once('error',reject);child.once('exit',code=>resolve({code,output}));
+ });
+ try{
+  const own=await run();assert.equal(own.code,0,own.output);assert.match(own.output,/já está em execução/);
+  assert.deepEqual(requests,['/app-info'],'Opening must not wait for states or hook storage');
+  mode='silent';const silent=await run();assert.equal(silent.code,1);assert.match(silent.output,/SERVER_UNRESPONSIVE/);
+  mode='foreign';const foreign=await run();assert.equal(foreign.code,1);assert.match(foreign.output,/PORT_OCCUPIED/);
+  for(const name of ['service.pid','service.log','service-error.log','startup.lock']){
+   await assert.rejects(access(join(fixture,'data',name)),error=>error.code==='ENOENT','No new server or startup lock on an occupied or unconfirmed port');
+  }
+ }finally{
+  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+  assert.equal(dirname(fixture),tmpdir());assert.ok(fixture.startsWith(join(tmpdir(),'monitor-startup-probe-')));
+  await rm(fixture,{recursive:true,force:true});
+ }
+});
 test('Standalone HTTP: real tasks, origin/session controls, hooks, restart and owned shutdown',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'monitor-local-app-')),port=await freePort(),origin='http://127.0.0.1:'+port,home=join(dir,'codex'),data=join(dir,'data');await mkdir(home);await mkdir(data);
  const metadata=new DatabaseSync(join(home,'state_5.sqlite'));metadata.exec('CREATE TABLE threads(id TEXT PRIMARY KEY,tokens_used INTEGER,updated_at INTEGER)');metadata.prepare('INSERT INTO threads VALUES(?,?,?)').run(id,1234,Math.floor(Date.now()/1000));metadata.close();
@@ -33,7 +73,19 @@ test('Standalone HTTP: real tasks, origin/session controls, hooks, restart and o
   const hook=spawn(process.execPath,[join(root,'src/hook.mjs')],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});hook.stdin.end(JSON.stringify({hook_event_name:'UserPromptSubmit',session_id:id,turn_id:turn}));await new Promise(resolve=>hook.once('exit',resolve));
   let state;for(let i=0;i<30;i++){state=await fetch(origin+'/states').then(r=>r.json());if(state.states[id])break;await delay(100);}assert.equal(state.states[id].status,'processando');
   await send('/api/tasks/'+task.id,{status:'concluido'},'PATCH');state=await fetch(origin+'/states').then(r=>r.json());assert.equal(state.states[id].status,'processando','Business status cannot complete a chat');
-  const oldSession=info.session;await stop();info=await start();assert.notEqual(info.session,oldSession);assert.equal((await fetch(origin+'/api/tasks').then(r=>r.json())).data[0].status,'concluido');
+  assert.equal((await send('/standby',{id,enabled:true})).status,409,'Active execution cannot enter Stand-by');
+  const oldSession=info.session;await stop();
+  // An ended chat read after reopening has no fresh bridge. It must remain
+  // present and eligible for personal Stand-by without inventing confirmation.
+  await writeFile(join(data,'states.json'),JSON.stringify({[id]:{sessionId:id,turnId:turn,status:'respondido',at:Date.now(),sessionEnded:true,questionPending:false,approvalPending:false}}));
+  info=await start();assert.notEqual(info.session,oldSession);assert.equal((await fetch(origin+'/api/tasks').then(r=>r.json())).data[0].status,'concluido');
+  state=await fetch(origin+'/states').then(r=>r.json());assert.equal(state.states[id].status,'respondido');assert.equal(state.states[id].displayStatus,'nao_confirmado');
+  assert.equal((await send('/standby',{id,enabled:true})).status,200,'Ended chats can enter Stand-by while their last state is unconfirmed');
+  state=await fetch(origin+'/states').then(r=>r.json());assert.equal(state.states[id].standby,true);
+  const resumedHook=spawn(process.execPath,[join(root,'src/hook.mjs')],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
+  resumedHook.stdin.end(JSON.stringify({hook_event_name:'UserPromptSubmit',session_id:id,turn_id:'00000000-0000-4000-8000-000000000003'}));await new Promise(resolve=>resumedHook.once('exit',resolve));
+  for(let i=0;i<30;i++){state=await fetch(origin+'/states').then(r=>r.json());if(state.states[id]?.status==='processando'&&!state.states[id].standby)break;await delay(100);}
+  assert.equal(state.states[id].standby,false);assert.equal(state.states[id].status,'processando','New real activity restores monitoring after Stand-by');
   assert.equal((await send('/api/tasks',{title:'Old session'},'POST',{'X-Monitor-Session':oldSession})).status,403);
   await send('/api/tasks/'+task.id,{linkCodex:''},'PATCH');assert.deepEqual(JSON.parse(await readFile(join(data,'linked.json'),'utf8')).ids,[]);assert.equal((await fetch(origin+'/api/tasks').then(r=>r.json())).data.length,1);
   const tokens=await fetch(origin+'/tokens').then(r=>r.json());assert.ok(tokens.history.rows.some(row=>row.id===id),'Unlink retains numeric history');

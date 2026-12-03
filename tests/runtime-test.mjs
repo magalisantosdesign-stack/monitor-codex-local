@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {bridgeFromHook,validBridge,selectRuntime,queryRuntime,reconcileRuntime,runtimePlans} from '../src/runtime.mjs';
+import {bridgeFromHook,validBridge,selectRuntime,queryRuntime,reconcileRuntime,runtimePlans,runtimeCandidates} from '../src/runtime.mjs';
 import {reduceState} from '../src/state.mjs';
 const id='00000000-0000-4000-8000-000000000001',turn='00000000-0000-4000-8000-000000000002',other='00000000-0000-4000-8000-000000000003';
 const bridge={pipe:'\\\\.\\pipe\\codex-test',threadId:other,turnId:turn};
@@ -9,6 +9,9 @@ assert.equal(bridgeFromHook({sessionId:id,turnId:turn,subagent:true},{CODEX_APP_
 assert.deepEqual(bridgeFromHook({sessionId:other,turnId:turn,subagent:false},{CODEX_APP_TOOLS_PIPE_PATH:bridge.pipe}),bridge);
 assert.deepEqual(runtimePlans([id,other],[bridge]),[{bridge,ids:[id]}]);
 const second={...bridge,threadId:id};
+assert.deepEqual(runtimeCandidates(id,[bridge,second],{[id]:{sessionEnded:true}}),[],'A closed session must not receive desktop polling.');
+assert.deepEqual(runtimeCandidates(id,[bridge,second],{[other]:{sessionEnded:true}}),[second],'Closed caller contexts cannot be reused.');
+assert.equal(runtimeCandidates(id,[bridge,second],{[id]:reduceState({sessionEnded:true,turnId:turn},{sessionId:id,turnId:other,event:'UserPromptSubmit',at:20,subagent:false})}).length,2,'A genuine new prompt re-enables polling.');
 assert.deepEqual(runtimePlans([id,other],[bridge,second]),[{bridge,ids:[id]},{bridge:second,ids:[other]}]);
 assert.ok(runtimePlans([id,other,turn],[bridge,second]).every(plan=>plan.ids.length===1),'A ready target must not hide the others.');
 assert.deepEqual(await queryRuntime(bridge,[other],{connect:()=>{throw Error('must not call self');}}),[]);

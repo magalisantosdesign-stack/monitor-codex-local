@@ -33,7 +33,7 @@ for(const id of registry.ids){const old=states[id];states[id]=reconcileApprovalR
 if(reconciled)await save('states.json',states);
 const readUsage=createUsageReader({bridges:async()=>{
  const values=[];
- for(const id of [...registry.ids]){const value=await load(join('desktop-bridges',id+'.json'),null);if(value&&value.threadId===id)values.push(value);}
+ for(const id of [...registry.ids]){if(states[id]?.sessionEnded)continue;const value=await load(join('desktop-bridges',id+'.json'),null);if(value&&value.threadId===id)values.push(value);}
  return values;
 }});
 let tokenHistory;
@@ -78,7 +78,7 @@ let runtimeBusy=false;
 async function refreshRuntime(){
  if(runtimeBusy||stopping||!registry.ids.length)return;runtimeBusy=true;
  try{
-  const ids=[...registry.ids].sort((a,b)=>Number(retryRequested.has(b))-Number(retryRequested.has(a))),bridges=[];
+  const ids=[...registry.ids].filter(id=>!states[id]?.sessionEnded).sort((a,b)=>Number(retryRequested.has(b))-Number(retryRequested.has(a))),bridges=[];
   for(const id of ids){const value=await load(join('desktop-bridges',id+'.json'),null);if(value)bridges.push(value);}
   let cursor=0;
   async function worker(){while(cursor<ids.length&&!stopping){
@@ -167,7 +167,8 @@ const server=http.createServer(async(req,res)=>{
    const code=await serial(async()=>{
     await consume();
     if(!registry.ids.includes(id))return 404;
-    if(input.enabled&&(!canStandby(states[id])||states[id]&&displayState(states[id],health[id]).displayStatus==='nao_confirmado'))return 409;
+    // Stand-by is a personal organization choice, not a claim of freshness.
+    if(input.enabled&&!canStandby(states[id]))return 409;
     const updated={...standby};
     if(input.enabled)updated[id]={at:Date.now(),turnId:states[id]?.turnId||''};else delete updated[id];
     await save('standby.json',updated);standby=updated;return 200;

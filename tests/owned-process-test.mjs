@@ -35,7 +35,7 @@ test('Windows owned query closes native root and descendants after success, time
   const paths=await fixturePaths();let pids,worker;
   try{
    const abort=new AbortController();
-   const query=queryAccountTokens({executable:process.execPath,codexHome:paths.folder,timeoutMs:mode==='timeout'?8000:15000,signal:abort.signal,spawnProcess:(_exe,_args,options)=>{worker=spawnOwnedProcess(shell,fixtureArgs,{...options,env:{...options.env,...paths.env,FIXTURE_MODE:mode==='success'?'normal':'hang'}});return worker;}});
+   const query=queryAccountTokens({executable:process.execPath,codexHome:paths.folder,timeoutMs:mode==='timeout'?8000:15000,signal:abort.signal,spawnProcess:(_exe,_args,options)=>{worker=spawnOwnedProcess(shell,fixtureArgs,{...options,requireDesktop:false,env:{...options.env,...paths.env,FIXTURE_MODE:mode==='success'?'normal':'hang'}});return worker;}});
    // Attach rejection handling immediately, before waiting for the fixture.
    const outcome=query.then(value=>({value}),error=>({error}));
    pids=await waitPids(paths.pids,mode!=='success');if(mode==='abort')abort.abort();
@@ -62,7 +62,35 @@ test('Windows private tree ends if its Node owner exits unexpectedly',{skip:proc
 
 test('Reader stop cancels an in-flight query and waits for its private tree',{skip:process.platform!=='win32',timeout:20000},async()=>{
  const paths=await fixturePaths();let pids,worker;
- const reader=createTokenReader({codexHome:paths.folder,ids:()=>[],linkedRead:async()=>[],accountRead:options=>queryAccountTokens({...options,executable:process.execPath,spawnProcess:(_exe,_args,spawnOptions)=>{worker=spawnOwnedProcess(shell,fixtureArgs,{...spawnOptions,env:{...paths.env,FIXTURE_MODE:'hang'}});return worker;}})});
+ const reader=createTokenReader({codexHome:paths.folder,ids:()=>[],linkedRead:async()=>[],accountRead:options=>queryAccountTokens({...options,executable:process.execPath,spawnProcess:(_exe,_args,spawnOptions)=>{worker=spawnOwnedProcess(shell,fixtureArgs,{...spawnOptions,requireDesktop:false,env:{...paths.env,FIXTURE_MODE:'hang'}});return worker;}})});
  try{const reading=reader();pids=await waitPids(paths.pids);await reader.stop();await reading;await assertGone(pids);await assert.rejects(reader());}
  finally{worker?.kill();await cleanup(paths,pids);}
+});
+
+test('Closing the watched desktop cancels its query while the monitor remains alive and can reconnect',{skip:process.platform!=='win32',timeout:30000},async()=>{
+ const paths=await fixturePaths();let pids,worker,desktop;
+ let currentMode='normal';
+ const reader=createTokenReader({codexHome:paths.folder,cacheMs:0,ids:()=>[],linkedRead:async()=>[],accountRead:options=>queryAccountTokens({...options,executable:process.execPath,spawnProcess:(_exe,_args,spawnOptions)=>{
+  worker=spawnOwnedProcess(shell,fixtureArgs,{...spawnOptions,requireDesktop:false,lifetimePid:desktop.pid,env:{...paths.env,FIXTURE_MODE:currentMode}});return worker;
+ }})});
+ try{
+  desktop=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true,stdio:'ignore'});
+  const before=await reader();assert.equal(before.account.lifetimeTokens,42);currentMode='hang';
+  const previous=JSON.parse(await readFile(paths.pids,'utf8'));await assertGone(previous);await rm(paths.pids);
+  const reading=reader();pids=await waitPids(paths.pids);desktop.kill();const paused=await reading;
+  assert.equal(paused.account.confirmed,false);assert.equal(paused.account.reason,'desktop_not_ready');assert.equal(paused.account.lifetimeTokens,42);assert.equal(paused.account.at,before.account.at);await assertGone(pids);
+  // No stop/restart of the reader: the application stayed open throughout.
+  desktop=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true,stdio:'ignore'});currentMode='normal';
+  const resumed=await reader();assert.equal(resumed.account.confirmed,true);assert.equal(resumed.account.lifetimeTokens,42);
+  pids=JSON.parse(await readFile(paths.pids,'utf8'));await assertGone(pids);assert.ok(alive(desktop.pid),'Reconnected desktop is never terminated by the monitor');
+ }finally{desktop?.kill();worker?.kill();await reader.stop();await cleanup(paths,pids);}
+});
+
+test('An already closed desktop cannot start a new auxiliary process',{skip:process.platform!=='win32',timeout:15000},async()=>{
+ const paths=await fixturePaths(),desktop=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true,stdio:'ignore'});let worker;
+ try{
+  const exited=new Promise(resolve=>desktop.once('exit',resolve));desktop.kill();await exited;
+  worker=spawnOwnedProcess(shell,fixtureArgs,{lifetimePid:desktop.pid,env:paths.env,windowsHide:true,stdio:['pipe','pipe','pipe']});worker.stderr.resume();worker.stdout.resume();
+  const code=await new Promise((resolve,reject)=>{worker.once('exit',resolve);worker.once('error',reject);});assert.equal(code,73);await assert.rejects(readFile(paths.pids,'utf8'),{code:'ENOENT'});
+ }finally{desktop.kill();worker?.kill();await cleanup(paths);}
 });
