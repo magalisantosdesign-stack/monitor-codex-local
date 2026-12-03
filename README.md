@@ -114,11 +114,13 @@ Você pode manter o painel aberto ao fechar ou reiniciar o Codex: a consulta de 
 
 ## Atualizar sem perder as tarefas
 
+**Já instalou uma versão anterior? Não precisa cadastrar suas tarefas novamente.** O [roteiro de atualização via Codex](docs/ATUALIZAR-COM-CODEX.md) busca a última versão estável oficial, orienta fazer e conferir um backup antes de substituir arquivos e preservar tarefas, vínculos, preferências, histórico e configurações. Abra a **pasta da instalação atual**, mantenha essa mesma pasta como destino e peça ao Codex para seguir o roteiro; ao final, ele deve conferir se os dados continuam acessíveis.
+
 Você pode escolher entre [atualização com ajuda do Codex](docs/ATUALIZAR-COM-CODEX.md) e [atualização manual](docs/ATUALIZACAO-E-BACKUP.md).
 
 Para atualizar com o Codex, abra a pasta da instalação atual como projeto e envie:
 
-> Leia docs/ATUALIZAR-COM-CODEX.md e atualize esta instalação para a última versão estável oficial. Faça e confira o backup antes de substituir arquivos, preserve minhas tarefas, histórico e configurações, mantenha a mesma pasta e valide o resultado.
+> Leia docs/ATUALIZAR-COM-CODEX.md e atualize esta instalação para a última versão estável oficial. Faça e confira o backup antes de substituir arquivos, preserve minhas tarefas, vínculos, preferências, histórico e configurações, mantenha a mesma pasta e valide o resultado.
 
 Se sua versão ainda não tem esse arquivo, use o pedido com o link do roteiro disponível no [guia de atualização assistida](docs/ATUALIZAR-COM-CODEX.md#como-pedir). O Codex executa as etapas; o Markdown sozinho não é um instalador. A revisão de novos hooks, quando necessária, continua sendo humana.
 
